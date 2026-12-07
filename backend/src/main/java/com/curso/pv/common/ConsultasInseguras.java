@@ -20,8 +20,13 @@ public class ConsultasInseguras {
     @PersistenceContext
     private EntityManager em;
 
-    public List<?> ejecutar(String sql, Class<?> entidad) {
-        return em.createNativeQuery(sql, entidad).getResultList();
+    public List<?> ejecutar(String sql, Class<?> entidad, Object... parametros) {
+        jakarta.persistence.Query consulta = em.createNativeQuery(sql, entidad);
+        // MITIGACION (CWE-89): los valores viajan como parametros vinculados (?1, ?2...)
+        for (int i = 0; i < parametros.length; i++) {
+            consulta.setParameter(i + 1, parametros[i]);
+        }
+        return consulta.getResultList();
     }
 
     public EntityManager gestor() {
