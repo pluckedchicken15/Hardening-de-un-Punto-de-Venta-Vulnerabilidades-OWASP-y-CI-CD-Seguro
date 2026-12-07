@@ -21,7 +21,7 @@ spring:
     name: punto-venta-backend
 
   datasource:
-    url: jdbc:mysql://mysql:3306/punto_venta?useSSL=false&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://localhost:3307/punto_venta
     username: root
     password: root123
     driver-class-name: com.mysql.cj.jdbc.Driver
