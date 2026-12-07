@@ -36,14 +36,18 @@ public class SecurityConfig {
                 // VULNERABILIDAD: se reutiliza la sesion existente sin validar su origen
                 .securityContext(contexto -> contexto.securityContextRepository(contextoRepositorio))
 
-                // VULNERABILIDAD: toda la API es publica, no hay control de acceso por rol
+                // MITIGACION (A01): deny-by-default + minimo privilegio por rol
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/**").permitAll()
-                        .requestMatchers("/**").permitAll()
-                        .anyRequest().permitAll())
+                        .requestMatchers("/api/salud", "/api/auth/login", "/api/auth/registro").permitAll()
+                        .requestMatchers("/api/usuarios/**", "/api/configuracion/**", "/api/diagnostico",
+                                "/api/integraciones/**", "/api/reportes/base-datos").hasAuthority("ROL_ADMIN")
+                        .anyRequest().authenticated())
+                .exceptionHandling(e -> e.authenticationEntryPoint(
+                        new org.springframework.security.web.authentication.HttpStatusEntryPoint(
+                                org.springframework.http.HttpStatus.UNAUTHORIZED)))
 
-                // VULNERABILIDAD: HTTP Basic habilitado, las credenciales viajan en cada peticion
-                .httpBasic(basic -> { })
+                // MITIGACION: HTTP Basic deshabilitado, solo cookie de sesion
+                .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
                 .logout(logout -> logout.disable());
 

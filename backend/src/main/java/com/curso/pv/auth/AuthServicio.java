@@ -33,7 +33,8 @@ public class AuthServicio {
 
         String username = datos.get("username");
         String password = datos.get("password");
-        String rol = datos.getOrDefault("rol", "VENDEDOR");
+        // MITIGACION (A01/A04): el rol nunca lo decide el cliente
+        String rol = "VENDEDOR";
 
         if (username == null || username.isBlank() || password == null || password.isBlank()) {
             respuesta.put("error", "Faltan datos de registro");
@@ -63,7 +64,8 @@ public class AuthServicio {
                 guardado.getId(), datos, request);
 
         respuesta.put("mensaje", "Usuario registrado");
-        respuesta.put("usuario", guardado);
+        respuesta.put("id", guardado.getId());
+        respuesta.put("username", guardado.getUsername());
         return respuesta;
     }
 }
