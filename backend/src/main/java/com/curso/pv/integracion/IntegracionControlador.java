@@ -19,7 +19,7 @@ public class IntegracionControlador {
         this.servicio = servicio;
     }
 
-    // VULNERABILIDAD (SSRF): el usuario decide a que URL accede el servidor
+    // MITIGACION (SSRF): la URL se valida contra lista blanca en el servicio
     @PostMapping("/consultar-url")
     public Map<String, Object> consultar(@RequestParam String url) {
         return servicio.consultarUrl(url);
@@ -28,11 +28,5 @@ public class IntegracionControlador {
     @PostMapping("/enviar")
     public Map<String, Object> enviar(@RequestParam String url, @RequestBody Map<String, Object> cuerpo) {
         return servicio.enviarPost(url, cuerpo);
-    }
-
-    // VULNERABILIDAD: escaneo de puertos internos
-    @GetMapping("/verificar-host")
-    public Map<String, Object> verificar(@RequestParam String host, @RequestParam(defaultValue = "80") Integer puerto) {
-        return servicio.verificarHost(host, puerto);
     }
 }
