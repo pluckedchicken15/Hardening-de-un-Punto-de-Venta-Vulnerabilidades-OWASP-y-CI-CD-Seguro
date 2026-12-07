@@ -82,7 +82,7 @@ export default function Productos() {
               <td>{p.sku}</td>
               <td>{p.nombre}</td>
               {/* VULNERABILIDAD (XSS almacenado): descripcion sin escapar */}
-              <td dangerouslySetInnerHTML={{ __html: p.descripcion ?? '' }} />
+              <td>{p.descripcion ?? ''}</td>
               <td>{p.precio}</td>
               <td>{p.stock}</td>
               <td>
