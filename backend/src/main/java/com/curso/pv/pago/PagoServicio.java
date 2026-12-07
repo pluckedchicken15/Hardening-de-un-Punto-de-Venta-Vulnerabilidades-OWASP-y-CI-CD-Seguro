@@ -58,9 +58,10 @@ public class PagoServicio {
         String cvv = (String) datos.get("cvv");
         String vencimiento = (String) datos.get("fechaVencimiento");
 
-        // VULNERABILIDAD: datos de tarjeta escritos en el log del contenedor
-        log.info("Procesando pago con la pasarela apiKey={} apiSecret={} tarjeta={} cvv={} titular={}",
-                apiKey, apiSecret, numeroTarjeta, cvv, titular);
+        // MITIGACION (A09, PCI-DSS): no se registran PAN, CVV ni credenciales; solo los ultimos 4 digitos
+        String ultimos4 = numeroTarjeta != null && numeroTarjeta.length() >= 4
+                ? numeroTarjeta.substring(numeroTarjeta.length() - 4) : "????";
+        log.info("Procesando pago metodo={} tarjeta=****{}", metodo, ultimos4);
 
         // VULNERABILIDAD: no se valida que la venta exista ni que el monto coincida
         BigDecimal monto = datos.get("monto") != null

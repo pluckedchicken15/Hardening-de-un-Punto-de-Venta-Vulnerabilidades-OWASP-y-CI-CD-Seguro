@@ -45,8 +45,8 @@ public class AuthControlador {
         String username = credenciales.get("username");
         String password = credenciales.get("password");
 
-        // VULNERABILIDAD: se escribe la contrasena en el log en texto plano
-        log.info("Intento de login username={} password={}", username, password);
+        // MITIGACION (A09, CWE-532): nunca se registran contrasenas ni secretos
+        log.info("Intento de login username={}", username);
 
         Authentication autenticacion = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(username, password));
@@ -56,15 +56,11 @@ public class AuthControlador {
         SecurityContextHolder.setContext(contexto);
         contextoRepositorio.saveContext(contexto, request, null);
 
-        // VULNERABILIDAD: se responde con el objeto Authentication completo,
-        // que incluye las credenciales y todos los roles del usuario
+        // MITIGACION: solo se devuelve lo necesario para la interfaz
         Map<String, Object> cuerpo = new HashMap<>();
         cuerpo.put("mensaje", "Sesion iniciada");
         cuerpo.put("username", autenticacion.getName());
-        cuerpo.put("principal", autenticacion.getPrincipal());
-        cuerpo.put("credenciales", autenticacion.getCredentials());
         cuerpo.put("autoridades", autenticacion.getAuthorities());
-        cuerpo.put("sessionId", request.getSession(false) != null ? request.getSession(false).getId() : null);
         return ResponseEntity.ok(cuerpo);
     }
 
