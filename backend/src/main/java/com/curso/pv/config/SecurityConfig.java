@@ -1,6 +1,5 @@
 package com.curso.pv.config;
 
-import com.curso.pv.security.CodificadorEnClaro;
 import com.curso.pv.security.UsuariosDetailsService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -62,10 +61,16 @@ public class SecurityConfig {
     }
 
     @Bean
-    public DaoAuthenticationProvider proveedorDeAutenticacion(UsuariosDetailsService detailsService) {
+    public org.springframework.security.crypto.password.PasswordEncoder passwordEncoder() {
+        // MITIGACION (A02): BCrypt con salt por contrasena
+        return new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder(12);
+    }
+
+    @Bean
+    public DaoAuthenticationProvider proveedorDeAutenticacion(UsuariosDetailsService detailsService,
+            org.springframework.security.crypto.password.PasswordEncoder passwordEncoder) {
         DaoAuthenticationProvider proveedor = new DaoAuthenticationProvider(detailsService);
-        // VULNERABILIDAD: comparacion de contrasenas en texto plano
-        proveedor.setPasswordEncoder(new CodificadorEnClaro());
+        proveedor.setPasswordEncoder(passwordEncoder);
         return proveedor;
     }
 

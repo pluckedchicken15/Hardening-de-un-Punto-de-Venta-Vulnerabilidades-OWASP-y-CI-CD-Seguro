@@ -27,8 +27,9 @@ public class UsuariosDetailsService implements UserDetailsService {
             throw new UsernameNotFoundException("Usuario no encontrado: " + username);
         }
 
-        // VULNERABILIDAD: no se verifica que el usuario este activo
+        // MITIGACION: usuarios inactivos no pueden autenticarse
         return User.withUsername(usuario.getUsername())
+                .disabled(!Boolean.TRUE.equals(usuario.getActivo()))
                 .password(usuario.getPassword())
                 .authorities(CodificadorEnClaro.autoridadesDe(usuario.getRol()))
                 .build();

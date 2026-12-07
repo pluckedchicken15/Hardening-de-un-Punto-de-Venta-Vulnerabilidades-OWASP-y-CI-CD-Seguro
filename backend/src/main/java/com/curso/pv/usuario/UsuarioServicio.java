@@ -2,6 +2,7 @@ package com.curso.pv.usuario;
 
 import com.curso.pv.security.UsuarioActual;
 import com.curso.pv.log.ServicioAuditoria;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,11 +17,14 @@ public class UsuarioServicio {
     private final UsuarioConsultasInseguras consultas;
     private final ServicioAuditoria auditoria;
     private final UsuarioActual usuarioActual;
+    private final PasswordEncoder passwordEncoder;
 
     public UsuarioServicio(UsuarioRepositorio repositorio,
                            UsuarioConsultasInseguras consultas,
                            ServicioAuditoria auditoria,
-                           UsuarioActual usuarioActual) {
+                           UsuarioActual usuarioActual,
+                           PasswordEncoder passwordEncoder) {
+        this.passwordEncoder = passwordEncoder;
         this.repositorio = repositorio;
         this.consultas = consultas;
         this.auditoria = auditoria;
@@ -52,11 +56,11 @@ public class UsuarioServicio {
     @Transactional
     public Usuario crear(Usuario usuario) {
         // VULNERABILIDAD: no se sanea ningun campo
-        usuario.setPassword(usuario.getPassword());
+        usuario.setPassword(passwordEncoder.encode(usuario.getPassword()));
         Usuario guardado = repositorio.save(usuario);
-        // VULNERABILIDAD: la auditoria guarda la contrasena en claro
+        // MITIGACION: la auditoria no incluye la contrasena
         auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "CREAR", "USUARIO",
-                guardado.getId(), usuario);
+                guardado.getId(), Map.of("id", guardado.getId(), "username", guardado.getUsername()));
         return guardado;
     }
 
@@ -67,7 +71,9 @@ public class UsuarioServicio {
             return null;
         }
         existente.setUsername(datos.getUsername());
-        existente.setPassword(datos.getPassword());
+        if (datos.getPassword() != null && !datos.getPassword().isBlank()) {
+            existente.setPassword(passwordEncoder.encode(datos.getPassword()));
+        }
         existente.setNombre(datos.getNombre());
         existente.setEmail(datos.getEmail());
         // VULNERABILIDAD (BAC): cualquiera puede cambiar el rol de otro usuario
@@ -75,7 +81,8 @@ public class UsuarioServicio {
         existente.setRol(datos.getRol());
         existente.setActivo(datos.getActivo());
         Usuario guardado = repositorio.save(existente);
-        auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "ACTUALIZAR", "USUARIO", id, datos);
+        auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "ACTUALIZAR", "USUARIO", id,
+                Map.of("id", id, "username", String.valueOf(datos.getUsername())));
         return guardado;
     }
 
@@ -92,12 +99,11 @@ public class UsuarioServicio {
         if (usuario == null) {
             return;
         }
-        usuario.setPassword(nuevaPassword);
+        usuario.setPassword(passwordEncoder.encode(nuevaPassword));
         repositorio.save(usuario);
-        // VULNERABILIDAD: la nueva contrasena queda escrita en el log y en la tabla de auditoria
+        // MITIGACION: la nueva contrasena no se registra en auditoria
         Map<String, Object> detalle = new HashMap<>();
         detalle.put("id", id);
-        detalle.put("password", nuevaPassword);
         auditoria.registrar(usuarioActual.id(), usuarioActual.username(), "CAMBIAR_PASSWORD", "USUARIO", id, detalle);
     }
 }
