@@ -20,9 +20,11 @@ public class PagoServicio {
 
     private static final Logger log = LoggerFactory.getLogger(PagoServicio.class);
 
-    // VULNERABILIDAD: credenciales de la pasarela escritas directamente en el codigo
-    private final String apiKey = "sk_live_9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c";
-    private final String apiSecret = "s3cr3t-pasarela-que-nunca-deberia-estar-aqui";
+    // MITIGACION (CWE-798): credenciales de la pasarela provienen del entorno
+    @org.springframework.beans.factory.annotation.Value("${app.pasarela-api-key}")
+    private String apiKey;
+    @org.springframework.beans.factory.annotation.Value("${app.pasarela-secret}")
+    private String apiSecret;
 
     private final PagoRepositorio pagos;
     private final PagoConsultasInseguras consultas;
