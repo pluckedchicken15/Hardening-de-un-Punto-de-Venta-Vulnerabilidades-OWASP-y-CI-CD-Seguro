@@ -1,18 +1,18 @@
 server:
   port: 8080
   error:
-    include-stacktrace: always
-    include-message: always
-    include-exception: true
+    include-stacktrace: never
+    include-message: never
+    include-exception: false
   servlet:
     session:
       cookie:
         name: PVSESSION
-        http-only: false
-        secure: false
-        same-site: lax
-      timeout: 30d
-      persistent: true
+        http-only: true
+        secure: ${COOKIE_SECURE:false}
+        same-site: strict
+      timeout: 30m
+      persistent: false
   tomcat:
     max-http-form-post-size: 50MB
 
@@ -21,15 +21,15 @@ spring:
     name: punto-venta-backend
 
   datasource:
-    url: jdbc:mysql://mysql:3306/punto_venta?useSSL=false&allowPublicKeyRetrieval=true
-    username: root
-    password: root123
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: none
+    show-sql: false
     format-sql: true
     open-in-view: true
     properties:
@@ -41,38 +41,33 @@ spring:
       max-file-size: 20MB
       max-request-size: 25MB
 
-  security:
-    user:
-      name: root
-      password: root
 
 app:
-  # VULNERABILIDAD: secretos y credenciales de la pasarela hardcodeadas en el codigo
-  pasarela-api-key: sk_live_9f8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c
-  pasarela-secret: "s3cr3t-pasarela-que-nunca-deberia-estar-aqui"
-  jwt-secret: "clave-jwt-insegura-de-larga-utilizada-para-firmar-tokens"
-  admin-email: admin@puntoventa.local
-  smtp-password: "correo-admin-2024"
-  entorno: "produccion"
+  # MITIGACION (A05/A02): ningun secreto en el repositorio, todo viene del entorno
+  pasarela-api-key: ${PAGADORA_API_KEY}
+  pasarela-secret: ${PAGADORA_SECRET}
+  jwt-secret: ${JWT_SECRET}
+  admin-email: ${SMTP_USER}
+  smtp-password: ${SMTP_PASSWORD}
+  entorno: ${APP_ENTORNO:produccion}
   facturacion:
-    api-token: "tok_9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d"
+    api-token: ${FACTURACION_API_TOKEN}
+  cors-origins: ${CORS_ORIGINS:http://localhost:5173}
+  integraciones:
+    hosts-permitidos: ${INTEGRACIONES_HOSTS:}
 
 management:
   endpoints:
     web:
       exposure:
-        include: "*"
+        include: "health"
   endpoint:
     health:
-      show-details: always
-  info:
-    env:
-      enabled: true
+      show-details: never
 
 logging:
   level:
     root: INFO
-    com.curso.pv: DEBUG
-    org.hibernate.SQL: DEBUG
+    com.curso.pv: INFO
   file:
     name: /app/logs/punto-venta.log

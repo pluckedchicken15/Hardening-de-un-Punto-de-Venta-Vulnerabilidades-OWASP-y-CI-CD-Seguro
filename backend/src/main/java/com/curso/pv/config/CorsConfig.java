@@ -8,16 +8,16 @@ import org.springframework.web.filter.CorsFilter;
 
 import java.util.List;
 
-// VULNERABILIDAD: CORS abierto a cualquier origen, permite el uso desde sitios arbitrarios
+// MITIGACION (A05): CORS restringido a origenes explicitos
 @Configuration
 public class CorsConfig {
 
     @Bean
-    public CorsFilter corsFilter() {
+    public CorsFilter corsFilter(@org.springframework.beans.factory.annotation.Value("${app.cors-origins}") List<String> origenes) {
         CorsConfiguration configuracion = new CorsConfiguration();
-        configuracion.setAllowedOriginPatterns(List.of("*"));
-        configuracion.setAllowedMethods(List.of("*"));
-        configuracion.setAllowedHeaders(List.of("*"));
+        configuracion.setAllowedOrigins(origenes);
+        configuracion.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
+        configuracion.setAllowedHeaders(List.of("Content-Type"));
         configuracion.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource fuente = new UrlBasedCorsConfigurationSource();
