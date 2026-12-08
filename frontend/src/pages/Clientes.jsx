@@ -116,7 +116,7 @@ export default function Clientes() {
             <tr key={c.id}>
               <td>{c.documento}</td>
               {/* VULNERABILIDAD (XSS almacenado): el nombre se inserta como HTML */}
-              <td dangerouslySetInnerHTML={{ __html: c.nombre }} />
+              <td>{c.nombre}</td>
               <td>{c.email}</td>
               <td>{c.telefono}</td>
               <td>{c.direccion}</td>

@@ -1,6 +1,7 @@
 package com.curso.pv.config;
 
-import com.curso.pv.security.CodificadorEnClaro;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import com.curso.pv.security.UsuariosDetailsService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -36,14 +37,19 @@ public class SecurityConfig {
                 // VULNERABILIDAD: se reutiliza la sesion existente sin validar su origen
                 .securityContext(contexto -> contexto.securityContextRepository(contextoRepositorio))
 
-                // VULNERABILIDAD: toda la API es publica, no hay control de acceso por rol
+                // CORRECCION V-02 (Broken Access Control): denegar por defecto y
+                // exigir rol por ruta. Solo salud, login y registro son publicos.
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/**").permitAll()
-                        .requestMatchers("/**").permitAll()
-                        .anyRequest().permitAll())
+                        .requestMatchers("/api/salud").permitAll()
+                        .requestMatchers("/api/auth/login", "/api/auth/registro").permitAll()
+                        .requestMatchers("/api/usuarios/**").hasAuthority("ROL_ADMIN")
+                        .requestMatchers("/api/reportes/base-datos").hasAuthority("ROL_ADMIN")
+                        .requestMatchers("/api/integraciones/**").hasAuthority("ROL_ADMIN")
+                        .requestMatchers("/api/configuracion/**", "/api/diagnostico").hasAuthority("ROL_ADMIN")
+                        .anyRequest().authenticated())
 
-                // VULNERABILIDAD: HTTP Basic habilitado, las credenciales viajan en cada peticion
-                .httpBasic(basic -> { })
+                // CORRECCION V-02: HTTP Basic deshabilitado; la sesion se abre solo por /login
+                .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
                 .logout(logout -> logout.disable());
 
@@ -64,9 +70,15 @@ public class SecurityConfig {
     @Bean
     public DaoAuthenticationProvider proveedorDeAutenticacion(UsuariosDetailsService detailsService) {
         DaoAuthenticationProvider proveedor = new DaoAuthenticationProvider(detailsService);
-        // VULNERABILIDAD: comparacion de contrasenas en texto plano
-        proveedor.setPasswordEncoder(new CodificadorEnClaro());
+        // CORRECCION V-03: las contrasenas se verifican con BCrypt, no en texto plano
+        proveedor.setPasswordEncoder(passwordEncoder());
         return proveedor;
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        // CORRECCION V-03: BCrypt con factor de costo 12
+        return new BCryptPasswordEncoder(12);
     }
 
     @Bean

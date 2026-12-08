@@ -12,7 +12,9 @@ public class Usuario extends BaseEntity {
     @Column(name = "username", nullable = false, unique = true)
     private String username;
 
-    // VULNERABILIDAD: contrasena en texto plano, sin hash ni salt
+    // CORRECCION V-03: la contrasena solo se acepta de entrada (WRITE_ONLY);
+    // nunca se serializa en las respuestas JSON de la API.
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
     @Column(name = "password", nullable = false)
     private String password;
 

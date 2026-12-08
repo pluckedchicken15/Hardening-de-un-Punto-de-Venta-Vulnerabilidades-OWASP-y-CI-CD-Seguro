@@ -5,6 +5,7 @@ import com.curso.pv.usuario.Usuario;
 import com.curso.pv.usuario.UsuarioConsultasInseguras;
 import com.curso.pv.usuario.UsuarioRepositorio;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,13 +18,16 @@ public class AuthServicio {
     private final UsuarioRepositorio usuarios;
     private final UsuarioConsultasInseguras consultas;
     private final ServicioAuditoria auditoria;
+    private final PasswordEncoder codificador;
 
     public AuthServicio(UsuarioRepositorio usuarios,
                         UsuarioConsultasInseguras consultas,
-                        ServicioAuditoria auditoria) {
+                        ServicioAuditoria auditoria,
+                        PasswordEncoder codificador) {
         this.usuarios = usuarios;
         this.consultas = consultas;
         this.auditoria = auditoria;
+        this.codificador = codificador;
     }
 
     // VULNERABILIDAD: cualquiera puede registrarse y elegir su propio rol, incluso ADMIN
@@ -33,7 +37,9 @@ public class AuthServicio {
 
         String username = datos.get("username");
         String password = datos.get("password");
-        String rol = datos.getOrDefault("rol", "VENDEDOR");
+        // CORRECCION V-02 (escalada de privilegios): el rol NO se toma del cliente.
+        // Todo registro publico queda como VENDEDOR; los ADMIN se crean aparte.
+        String rol = "VENDEDOR";
 
         if (username == null || username.isBlank() || password == null || password.isBlank()) {
             respuesta.put("error", "Faltan datos de registro");
@@ -49,8 +55,8 @@ public class AuthServicio {
 
         Usuario usuario = new Usuario();
         usuario.setUsername(username);
-        // VULNERABILIDAD: password en texto plano
-        usuario.setPassword(password);
+        // CORRECCION V-03: la contrasena se guarda hasheada con BCrypt
+        usuario.setPassword(codificador.encode(password));
         usuario.setNombre(datos.getOrDefault("nombre", username));
         usuario.setEmail(datos.get("email"));
         // VULNERABILIDAD (escalada de privilegios): el rol lo decide el cliente

@@ -20,25 +20,26 @@ public class UsuarioConsultasInseguras {
         this.consultas = consultas;
     }
 
+    // CORRECCION V-01: busqueda del usuario con parametro vinculado (?1).
     public Usuario porUsername(String username) {
-        String sql = "SELECT * FROM usuarios WHERE username = '" + ConsultasInseguras.crudo(username) + "'";
-        List<?> resultado = consultas.ejecutar(sql, Usuario.class);
+        String sql = "SELECT * FROM usuarios WHERE username = ?1";
+        List<?> resultado = consultas.ejecutar(sql, Usuario.class, username);
         return resultado.isEmpty() ? null : (Usuario) resultado.get(0);
     }
 
+    // CORRECCION V-01: el texto de busqueda viaja como parametro, no concatenado.
     public List<?> buscar(String texto) {
-        // La condicion va sin parentesis alrededor del OR: si los hubiera, el
-        // atacante tendria que cerrarlos a mano (%') antes de agregar el UNION.
-        String valor = ConsultasInseguras.crudo(texto);
+        String patron = "%" + (texto == null ? "" : texto.toLowerCase()) + "%";
         String sql = "SELECT * FROM usuarios "
-                + "WHERE LOWER(nombre) LIKE '%" + valor + "%' "
-                + "OR LOWER(username) LIKE '%" + valor + "%' "
+                + "WHERE LOWER(nombre) LIKE ?1 "
+                + "OR LOWER(username) LIKE ?1 "
                 + "ORDER BY nombre";
-        return consultas.ejecutar(sql, Usuario.class);
+        return consultas.ejecutar(sql, Usuario.class, patron);
     }
 
+    // CORRECCION V-01: el rol viaja como parametro vinculado.
     public List<?> porRol(String rol) {
-        String sql = "SELECT * FROM usuarios WHERE rol = '" + ConsultasInseguras.crudo(rol) + "' AND activo = true ORDER BY nombre";
-        return consultas.ejecutar(sql, Usuario.class);
+        String sql = "SELECT * FROM usuarios WHERE rol = ?1 AND activo = true ORDER BY nombre";
+        return consultas.ejecutar(sql, Usuario.class, rol);
     }
 }

@@ -81,8 +81,8 @@ export default function Productos() {
             <tr key={p.id}>
               <td>{p.sku}</td>
               <td>{p.nombre}</td>
-              {/* VULNERABILIDAD (XSS almacenado): descripcion sin escapar */}
-              <td dangerouslySetInnerHTML={{ __html: p.descripcion ?? '' }} />
+              {/* CORRECCION V-05: React escapa el texto por defecto, sin innerHTML */}
+              <td>{p.descripcion ?? ''}</td>
               <td>{p.precio}</td>
               <td>{p.stock}</td>
               <td>

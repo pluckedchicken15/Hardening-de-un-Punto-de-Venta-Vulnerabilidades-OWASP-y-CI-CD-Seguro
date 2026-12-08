@@ -24,6 +24,19 @@ public class ConsultasInseguras {
         return em.createNativeQuery(sql, entidad).getResultList();
     }
 
+    /**
+     * CORRECCION V-01 (SQL Injection): ejecucion con parametros vinculados.
+     * El SQL usa marcadores posicionales (?1, ?2, ...) y los valores se envian
+     * por separado, de modo que nunca se interpretan como codigo SQL.
+     */
+    public List<?> ejecutar(String sql, Class<?> entidad, Object... parametros) {
+        var consulta = em.createNativeQuery(sql, entidad);
+        for (int i = 0; i < parametros.length; i++) {
+            consulta.setParameter(i + 1, parametros[i]);
+        }
+        return consulta.getResultList();
+    }
+
     public EntityManager gestor() {
         return em;
     }

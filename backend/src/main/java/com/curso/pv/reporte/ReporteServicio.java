@@ -87,15 +87,16 @@ public class ReporteServicio {
     }
 
     /**
-     * VULNERABILIDAD: el reporte se construye con concatenacion de strings y se
-     * devuelve como HTML sin escapar. El nombre del filtro allows inyectar
-     * etiquetas y ejecutar scripts en el navegador (XSS).
+     * CORRECCION V-05 (XSS): todo valor que llega del cliente o de la base se
+     * escapa con escaparHtml antes de incrustarse en el HTML del reporte, de modo
+     * que las etiquetas se muestran como texto y no se ejecutan en el navegador.
      */
     @Transactional(readOnly = true)
     public String exportarHtml(String nombreCliente, String estado) {
         StringBuilder html = new StringBuilder();
         html.append("<h2>Reporte de ventas</h2>");
-        html.append("<p>Filtro: cliente=").append(nombreCliente).append(", estado=").append(estado).append("</p>");
+        html.append("<p>Filtro: cliente=").append(escaparHtml(nombreCliente))
+                .append(", estado=").append(escaparHtml(estado)).append("</p>");
         html.append("<table border='1'><tr><th>Folio</th><th>Total</th><th>Estado</th></tr>");
 
         String sql = "SELECT folio, total, estado FROM ventas "
@@ -104,16 +105,28 @@ public class ReporteServicio {
              Statement statement = conexion.createStatement();
              ResultSet rs = statement.executeQuery(sql)) {
             while (rs.next()) {
-                html.append("<tr><td>").append(rs.getString("folio")).append("</td>")
+                html.append("<tr><td>").append(escaparHtml(rs.getString("folio"))).append("</td>")
                         .append("<td>").append(rs.getBigDecimal("total")).append("</td>")
-                        .append("<td>").append(rs.getString("estado")).append("</td></tr>");
+                        .append("<td>").append(escaparHtml(rs.getString("estado"))).append("</td></tr>");
             }
         } catch (Exception error) {
-            html.append("<tr><td colspan='3'>").append(error.getMessage()).append("</td></tr>");
+            html.append("<tr><td colspan='3'>Error al generar el reporte</td></tr>");
         }
 
         html.append("</table>");
         return html.toString();
+    }
+
+    /** CORRECCION V-05: escapa los caracteres con significado en HTML. */
+    private static String escaparHtml(String valor) {
+        if (valor == null) {
+            return "";
+        }
+        return valor.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("'", "&#39;");
     }
 
     /**
